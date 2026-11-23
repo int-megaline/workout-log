@@ -580,6 +580,14 @@
   .rest-chip{display:none; align-items:center; gap:6px; height:38px; padding:0 12px; border-radius:19px; border:0; background:var(--surface-2); color:var(--ink); font:600 12.5px "Inter Tight",sans-serif; cursor:pointer; flex:none;}
   .rest-chip.on{display:inline-flex;}
   .rest-chip svg{width:15px; height:15px; color:var(--good);}
+  .day-total{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:12px 0 14px; margin-bottom:12px; border-top:1px solid var(--ink); border-bottom:1px solid var(--border);}
+  .dt-l{display:flex; flex-direction:column; gap:2px; min-width:0;}
+  .dt-label{font-size:11.5px; color:var(--muted);}
+  .dt-value{font-size:13px; color:var(--ink-soft);}
+  .dt-value b{font:300 34px "Inter Tight","Noto Sans KR",sans-serif; letter-spacing:-0.03em; color:var(--ink); margin-right:2px;}
+  .dt-r{display:flex; flex-direction:column; align-items:flex-end; gap:3px; font-size:11.5px; color:var(--muted); text-align:right;}
+  .dt-live{color:var(--good); font-weight:600;}
+  .dt-live:empty{display:none;}
   .sess-label{display:block; font-size:12px; color:var(--muted); margin:4px 0 8px;}
   .sel-hidden{position:absolute !important; width:1px; height:1px; opacity:0; pointer-events:none;}
   .log-chips{display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin-bottom:14px; scrollbar-width:none;}
@@ -943,6 +951,17 @@
             </div>
             <button type="button" class="rest-chip" id="restTimer" aria-label="휴식 타이머 (눌러서 정지)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span id="restTimerText">휴식 00:00</span></button>
             <label class="date-pill" title="운동 날짜"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="fDate" aria-label="운동 날짜"></label>
+          </div>
+
+          <div class="day-total" aria-live="polite">
+            <div class="dt-l">
+              <span class="dt-label" id="dayTotalLabel">오늘 총 볼륨</span>
+              <span class="dt-value"><b class="fig" id="dayTotalValue">0</b> kg</span>
+            </div>
+            <div class="dt-r">
+              <span class="fig" id="dayTotalSaved">저장 0 kg · 0종목</span>
+              <span class="fig dt-live" id="dayTotalLive"></span>
+            </div>
           </div>
 
           <select id="fPart" class="sel-hidden" aria-hidden="true" tabindex="-1"></select>
@@ -2619,8 +2638,23 @@
       };
     }).filter(function(s){ return s.reps>0; });
   }
+  // 기록 입력 상단: 선택한 날짜의 총 볼륨(저장된 기록 합 + 지금 입력 중인 세트)
+  function renderDayTotal(liveV){
+    var dv = document.getElementById('fDate').value;
+    if(!dv) return;
+    var sel = new Date(dv+'T00:00:00');
+    var key = sel.toDateString();
+    var dayRecs = records.filter(function(r){ return r.rawDate && r.rawDate.toDateString()===key; });
+    var saved = dayRecs.reduce(function(a,r){ return a+(r.v||0); }, 0);
+    var isToday = key===new Date().toDateString();
+    document.getElementById('dayTotalLabel').textContent = (isToday ? '오늘' : fmtDate(sel))+' 총 볼륨';
+    document.getElementById('dayTotalValue').textContent = (saved+liveV).toLocaleString();
+    document.getElementById('dayTotalSaved').textContent = '저장 '+saved.toLocaleString()+' kg · '+dayRecs.length+'종목';
+    document.getElementById('dayTotalLive').textContent = liveV>0 ? '입력 중 +'+liveV.toLocaleString()+' kg' : '';
+  }
   function updateVolumePreview(){
     var v = vol(currentSets());
+    renderDayTotal(v);
     document.getElementById('volPreview').textContent = v.toLocaleString()+' kg';
     var rows = setList.querySelectorAll('.set-row');
     rows.forEach(function(row){
@@ -2647,6 +2681,7 @@
   }
 
   partSelect.addEventListener('change', refreshExercises);
+  document.getElementById('fDate').addEventListener('change', updateVolumePreview);
   refreshExercises();
 
   document.getElementById('logForm').addEventListener('submit', function(ev){
