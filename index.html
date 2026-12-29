@@ -1579,26 +1579,61 @@
   /* ---------------- Firestore 실시간 데이터: 운동 부위 · 종목 커스텀 설정 ---------------- */
   // 경로: users/{uid}/meta/taxonomy — { parts:[...], exercises:{부위:[종목,...]} }. 문서가 없으면 applyTaxonomy(null)로 기본값 사용.
   var unsubscribeTaxonomy = null;
+  var taxonomyReady = false;     // 저장된 설정을 확인하기 전에는 편집을 막음(기본값으로 덮어써 기존 추가분이 사라지는 것 방지)
+  var lastTaxonomyData = null;   // 마지막으로 동기화된 설정 — 저장 실패 시 되돌릴 기준
   function taxonomyDocRef(uid){ return db.collection('users').doc(uid).collection('meta').doc('taxonomy'); }
+  function refreshTaxonomyUi(){
+    refreshPartSelect();
+    refreshExercises();
+    renderTaxonomySettings();
+    renderAll();
+  }
+  function taxonomyErrorText(err){
+    return (err && err.code==='permission-denied') ? 'Firestore 보안 규칙에서 차단됨(firestore.rules 게시 필요)' : ((err && err.message) || '알 수 없는 오류');
+  }
   function startTaxonomySync(uid){
     if(unsubscribeTaxonomy) return; // 이미 구독 중
-    unsubscribeTaxonomy = taxonomyDocRef(uid).onSnapshot(function(snap){
-      applyTaxonomy(snap.exists ? snap.data() : null);
-      refreshPartSelect();
-      refreshExercises();
-      renderTaxonomySettings();
-      renderAll();
+    unsubscribeTaxonomy = taxonomyDocRef(uid).onSnapshot({ includeMetadataChanges:true }, function(snap){
+      // 오프라인 캐시에 문서가 없는 것은 "설정 없음"이 아니라 "아직 모름" — 서버 확인 전까지 대기
+      if(!snap.exists && snap.metadata.fromCache) return;
+      var data = snap.exists ? snap.data() : null;
+      // 메타데이터만 바뀐 경우 다시 그리지 않음(입력 중인 종목명 유지)
+      if(taxonomyReady && JSON.stringify(data)===JSON.stringify(lastTaxonomyData)) return;
+      taxonomyReady = true;
+      lastTaxonomyData = data;
+      applyTaxonomy(data);
+      refreshTaxonomyUi();
     }, function(err){
       console.error('운동 부위 · 종목 설정 동기화 오류', err);
+      unsubscribeTaxonomy = null; // 오류 후 구독은 종료되므로 다음 편집 시 재시도할 수 있게 함
+      taxonomyReady = false;
+      showToast('종목 설정을 불러오지 못함: '+taxonomyErrorText(err));
     });
   }
   function stopTaxonomySync(){
     if(unsubscribeTaxonomy){ unsubscribeTaxonomy(); unsubscribeTaxonomy=null; }
+    taxonomyReady = false;
+    lastTaxonomyData = null;
     applyTaxonomy(null);
   }
+  function canEditTaxonomy(){
+    if(taxonomyReady) return true;
+    showToast('저장된 종목 설정을 확인하는 중 — 잠시 후 다시 시도할 것');
+    if(currentUser) startTaxonomySync(currentUser.uid);
+    return false;
+  }
   function saveTaxonomy(){
-    if(!currentUser) return Promise.reject(new Error('not signed in'));
-    return taxonomyDocRef(currentUser.uid).set({ parts: PARTS, exercises: PART_EXERCISES });
+    if(!currentUser) return Promise.resolve(false);
+    var uid = currentUser.uid;
+    return taxonomyDocRef(uid).set({ parts: PARTS, exercises: PART_EXERCISES }).then(function(){ return true; }, function(err){
+      console.error('운동 부위 · 종목 설정 저장 실패', err);
+      if(currentUser && currentUser.uid===uid){
+        applyTaxonomy(lastTaxonomyData);
+        refreshTaxonomyUi();
+        showToast('종목 설정이 저장되지 않음: '+taxonomyErrorText(err));
+      }
+      return false;
+    });
   }
 
   /* ---------------- 설정 탭: 운동 부위 · 종목 관리 ---------------- */
@@ -1633,6 +1668,7 @@
     wrap.addEventListener('click', function(ev){
       var delBtn = ev.target.closest('.tax-ex-del');
       if(delBtn){
+        if(!canEditTaxonomy()) return;
         var part = delBtn.getAttribute('data-part'), ex = delBtn.getAttribute('data-ex');
         PART_EXERCISES[part] = (PART_EXERCISES[part]||[]).filter(function(e){ return e!==ex; });
         saveTaxonomy(); renderTaxonomySettings(); refreshExercises();
@@ -1640,6 +1676,7 @@
       }
       var addBtn = ev.target.closest('.tax-ex-addbtn');
       if(addBtn){
+        if(!canEditTaxonomy()) return;
         var p = addBtn.getAttribute('data-part');
         var input = wrap.querySelector('[data-part-input="'+p+'"]');
         var val = (input.value||'').trim();
@@ -1648,11 +1685,13 @@
         if(PART_EXERCISES[p].indexOf(val)>=0){ showToast('이미 등록된 종목명임'); return; }
         PART_EXERCISES[p].push(val);
         input.value = '';
-        saveTaxonomy(); renderTaxonomySettings(); refreshExercises();
+        saveTaxonomy().then(function(ok){ if(ok) showToast('"'+val+'" 종목이 저장됨'); });
+        renderTaxonomySettings(); refreshExercises();
         return;
       }
       var partDelBtn = ev.target.closest('.tax-part-del');
       if(partDelBtn && !partDelBtn.disabled){
+        if(!canEditTaxonomy()) return;
         var pd = partDelBtn.getAttribute('data-part');
         if(DEFAULT_PARTS_ORDER.indexOf(pd)>=0){ showToast('기본 제공 부위는 삭제할 수 없음'); return; }
         if(records.some(function(r){ return r.part===pd; })){ showToast('기록이 있는 부위는 삭제할 수 없음'); renderTaxonomySettings(); return; }
@@ -1670,6 +1709,7 @@
     var addPartBtn = document.getElementById('addPartBtn');
     if(addPartBtn){
       addPartBtn.addEventListener('click', function(){
+        if(!canEditTaxonomy()) return;
         var val = (newPartInput.value||'').trim();
         if(!val){ showToast('부위명을 입력할 것'); return; }
         if(PARTS.indexOf(val)>=0){ showToast('이미 등록된 부위명임'); return; }
@@ -1684,8 +1724,8 @@
           EXTRA_PART_COLORS[val] = EXTRA_PART_PALETTE[usedExtra % EXTRA_PART_PALETTE.length];
         }
         newPartInput.value = '';
-        saveTaxonomy(); renderTaxonomySettings(); refreshPartSelect(); refreshExercises(); renderAll();
-        showToast('"'+val+'" 부위가 추가됨');
+        saveTaxonomy().then(function(ok){ if(ok) showToast('"'+val+'" 부위가 저장됨'); });
+        renderTaxonomySettings(); refreshPartSelect(); refreshExercises(); renderAll();
       });
     }
   })();
