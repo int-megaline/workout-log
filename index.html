@@ -497,14 +497,14 @@
     background:none; color:var(--ink-soft); font-size:12px; font-weight:600; cursor:pointer;
   }
   /* 드래그 앤 드롭 순서 변경 */
-  .tax-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; }
-  .tax-toolbar .sub{ margin:0; line-height:1.5; }
-  .tax-fold{
-    flex:none; min-height:36px; padding:0 12px; border-radius:8px; border:1px solid var(--border-strong);
-    background:var(--surface); color:var(--ink-soft); font-size:11.5px; font-weight:600; font-family:inherit; cursor:pointer;
-  }
   .tax-part{ background:var(--surface); }
-  .tax-part-name{ flex:1; min-width:0; }
+  .tax-fold{
+    flex:1; min-width:0; min-height:40px; margin:-8px 0; padding:0; border:none; background:none; color:var(--ink);
+    display:flex; align-items:center; gap:8px; text-align:left; font-family:inherit; cursor:pointer; border-radius:8px;
+  }
+  .tax-count{ font-size:11px; color:var(--muted); font-weight:500; }
+  .tax-chev{ flex:none; margin-left:auto; color:var(--muted); transition:transform .18s ease; }
+  .tax-part.folded .tax-chev{ transform:rotate(-90deg); }
   .tax-handle{
     flex:none; width:40px; height:40px; margin:-8px 0 -8px -10px; border:none; background:none; color:var(--muted);
     display:flex; align-items:center; justify-content:center; cursor:grab; touch-action:none; border-radius:8px;
@@ -512,8 +512,8 @@
   .tax-handle:active{ cursor:grabbing; }
   .tax-handle:focus-visible, .tax-fold:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
   .tax-ex-chip{ cursor:grab; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
-  #taxonomyList.folded .tax-ex-chips, #taxonomyList.folded .tax-ex-add{ display:none; }
-  #taxonomyList.folded .tax-part-head{ margin-bottom:0; }
+  .tax-part.folded .tax-ex-chips, .tax-part.folded .tax-ex-add{ display:none; }
+  .tax-part.folded .tax-part-head{ margin-bottom:0; }
   .tax-ghost{ opacity:.35; }
   .tax-part.tax-ghost{ background:var(--accent-soft); }
   .tax-dragging{ opacity:1 !important; box-shadow:0 10px 26px -8px rgba(0,0,0,.4); }
@@ -1119,10 +1119,7 @@
         <div class="card" style="padding:16px;">
           <h2 style="font-size:13.5px; margin-bottom:4px;">운동 부위 · 종목 관리</h2>
           <p class="sub" style="margin-bottom:14px; line-height:1.6;">부위를 추가하거나 각 부위의 운동 종목을 추가 · 삭제하고 순서를 바꿀 수 있음. 바꾼 순서는 기록 입력 화면에도 적용됨. 변경 사항은 Firestore에 저장되어 로그인된 다른 기기에도 실시간 동기화됨. 기본 제공 부위 10종은 대시보드 차트와 연결되어 있어 삭제할 수 없고, 직접 추가한 부위는 기록이 없을 때만 삭제 가능함.</p>
-          <div class="tax-toolbar">
-            <p class="sub">손잡이를 끌면 부위 순서, 종목을 길게 눌러 끌면 종목 순서가 바뀜.</p>
-            <button type="button" class="tax-fold" id="taxFoldBtn" aria-pressed="false">카드 접기</button>
-          </div>
+          <p class="sub" style="margin-bottom:4px; line-height:1.6;">손잡이를 끌면 부위 순서, 종목을 길게 눌러 끌면 종목 순서가 바뀜. 부위명을 누르면 카드가 접히거나 펼쳐짐.</p>
           <div id="taxonomyList"><p class="sub">불러오는 중…</p></div>
           <div class="field" style="margin-top:14px; margin-bottom:0;">
             <label>새 운동 부위 추가</label>
@@ -1667,6 +1664,9 @@
   }
 
   /* ---------------- 설정 탭: 운동 부위 · 종목 관리 ---------------- */
+  // 접힌 부위 목록 — 화면 표시 설정이므로 이 기기에만 저장함
+  var taxFolded = [];
+  try{ var tf = JSON.parse(localStorage.getItem('wl-tax-folded')); if(Array.isArray(tf)) taxFolded = tf; }catch(e){}
   function renderTaxonomySettings(){
     var wrap = document.getElementById('taxonomyList');
     if(!wrap || taxDragging) return; // 드래그 중에는 다시 그리지 않음(끝나면 갱신됨)
@@ -1680,11 +1680,14 @@
       var exChips = (PART_EXERCISES[p]||[]).map(function(ex){
         return '<span class="tax-ex-chip" data-ex="'+ex+'">'+ex+'<button type="button" class="tax-ex-del" data-part="'+p+'" data-ex="'+ex+'" aria-label="종목 삭제">×</button></span>';
       }).join('');
-      return '<div class="tax-part" data-part="'+p+'">'+
+      var folded = taxFolded.indexOf(p) >= 0;
+      return '<div class="tax-part'+(folded?' folded':'')+'" data-part="'+p+'">'+
         '<div class="tax-part-head">'+
           '<button type="button" class="tax-handle" data-part="'+p+'" aria-label="'+p+' 순서 변경 — 끌거나 위/아래 방향키 사용" title="끌어서 순서 변경">'+
             '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="3" r="1.4"/><circle cx="10.5" cy="3" r="1.4"/><circle cx="5.5" cy="8" r="1.4"/><circle cx="10.5" cy="8" r="1.4"/><circle cx="5.5" cy="13" r="1.4"/><circle cx="10.5" cy="13" r="1.4"/></svg></button>'+
-          '<span class="tax-part-name">'+p+'</span>'+
+          '<button type="button" class="tax-fold" data-part="'+p+'" aria-expanded="'+(folded?'false':'true')+'">'+
+            '<span class="tax-part-name">'+p+'</span><span class="tax-count">'+(PART_EXERCISES[p]||[]).length+'종목</span>'+
+            '<svg class="tax-chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>'+
           '<button type="button" class="tax-part-del" data-part="'+p+'" '+(canDelete?'':'disabled')+' title="'+delTitle+'">부위 삭제</button>'+
         '</div>'+
         '<div class="tax-ex-chips">'+(exChips || '<span class="tax-empty-hint" style="margin:0;">등록된 종목 없음</span>')+'</div>'+
@@ -1748,11 +1751,15 @@
   (function(){
     var wrap = document.getElementById('taxonomyList');
     if(!wrap) return;
-    var foldBtn = document.getElementById('taxFoldBtn');
-    foldBtn.addEventListener('click', function(){
-      var folded = wrap.classList.toggle('folded');
-      foldBtn.textContent = folded ? '카드 펼치기' : '카드 접기';
-      foldBtn.setAttribute('aria-pressed', folded ? 'true' : 'false');
+    wrap.addEventListener('click', function(ev){
+      var f = ev.target.closest('.tax-fold');
+      if(!f) return;
+      var part = f.getAttribute('data-part');
+      var folded = f.closest('.tax-part').classList.toggle('folded');
+      f.setAttribute('aria-expanded', folded ? 'false' : 'true');
+      taxFolded = taxFolded.filter(function(x){ return x!==part; });
+      if(folded) taxFolded.push(part);
+      try{ localStorage.setItem('wl-tax-folded', JSON.stringify(taxFolded)); }catch(e){}
     });
     wrap.addEventListener('keydown', function(ev){
       var h = ev.target.closest('.tax-handle');
