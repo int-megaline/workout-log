@@ -6,9 +6,10 @@
 // 캐시 우선이라 배포 후 새 기능이 기기에 바로 반영되지 않는 문제가 있었음. 아이콘/manifest
 // 등 거의 안 바뀌는 정적 파일만 캐시 우선을 유지함.
 
-const CACHE_NAME = 'workout-log-shell-v8';
+const CACHE_NAME = 'workout-log-shell-v9';
 const APP_SHELL = [
   './manifest.json',
+  './sortable.min.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
