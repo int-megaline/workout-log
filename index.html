@@ -255,6 +255,7 @@
   .collapse-body{overflow:hidden; max-height:1600px; opacity:1; transition:max-height .35s ease, opacity .25s ease;}
   .collapsible.closed .collapse-body{max-height:0; opacity:0;}
   .collapse-inner{padding:0 16px 16px;}
+  #cardPin.closed .collapse-body{visibility:hidden;} /* 접힌 상태에서 입력칸에 포커스가 가지 않도록 함 */
 
   /* ---------- Exercise list rows (전주 운동 기록) ---------- */
   .exlist{display:flex; flex-direction:column; gap:13px;}
@@ -1092,12 +1093,33 @@
         <div class="section-head">
           <div>
             <h2>설정</h2>
-            <p class="sub">잠금 PIN, 운동 부위 · 종목 관리</p>
+            <p class="sub">운동 부위 · 종목 관리, 잠금 PIN</p>
           </div>
         </div>
 
-        <div class="card" style="padding:16px; margin-bottom:16px;">
-          <h2 style="font-size:13.5px; margin-bottom:4px;">PIN 변경</h2>
+        <div class="card" style="padding:16px;">
+          <h2 style="font-size:13.5px; margin-bottom:4px;">운동 부위 · 종목 관리</h2>
+          <p class="sub" style="margin-bottom:14px; line-height:1.6;">부위를 추가하거나 각 부위의 운동 종목을 추가 · 삭제하고 순서를 바꿀 수 있음. 바꾼 순서는 기록 입력 화면에도 적용됨. 변경 사항은 Firestore에 저장되어 로그인된 다른 기기에도 실시간 동기화됨. 기본 제공 부위 10종은 대시보드 차트와 연결되어 있어 삭제할 수 없고, 직접 추가한 부위는 기록이 없을 때만 삭제 가능함.</p>
+          <p class="sub" style="margin-bottom:4px; line-height:1.6;">손잡이를 끌면 부위 순서, 종목을 길게 눌러 끌면 종목 순서가 바뀜. 부위명을 누르면 카드가 접히거나 펼쳐짐.</p>
+          <div id="taxonomyList"><p class="sub">불러오는 중…</p></div>
+          <div class="field" style="margin-top:14px; margin-bottom:0;">
+            <label>새 운동 부위 추가</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" class="input" id="newPartName" placeholder="예: 종아리" style="flex:1;">
+              <button type="button" class="set-copy" id="addPartBtn" style="width:auto; padding:0 18px; flex:none;">추가</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card collapsible closed" id="cardPin" style="margin:16px 0 0;">
+          <button type="button" class="collapse-head" aria-expanded="false" aria-controls="pinBody">
+            <div>
+              <h2 style="font-size:13.5px;">PIN 변경</h2>
+              <p class="sub">이 기기의 잠금 번호</p>
+            </div>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="collapse-body" id="pinBody"><div class="collapse-inner">
           <p class="sub" style="margin-bottom:12px; line-height:1.6;">이 기기의 잠금 PIN을 변경함. Google 계정과는 별개로 기기마다 각자 적용됨(이 기기에서 바꾼 PIN은 다른 기기에는 영향 없음).</p>
           <div class="row-2" style="margin-bottom:10px;">
             <div class="field">
@@ -1114,20 +1136,7 @@
             <input type="password" class="input" id="pinNewConfirm" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off">
           </div>
           <button type="button" class="submit-btn" id="pinChangeBtn" style="width:auto; padding:11px 22px;">PIN 변경</button>
-        </div>
-
-        <div class="card" style="padding:16px;">
-          <h2 style="font-size:13.5px; margin-bottom:4px;">운동 부위 · 종목 관리</h2>
-          <p class="sub" style="margin-bottom:14px; line-height:1.6;">부위를 추가하거나 각 부위의 운동 종목을 추가 · 삭제하고 순서를 바꿀 수 있음. 바꾼 순서는 기록 입력 화면에도 적용됨. 변경 사항은 Firestore에 저장되어 로그인된 다른 기기에도 실시간 동기화됨. 기본 제공 부위 10종은 대시보드 차트와 연결되어 있어 삭제할 수 없고, 직접 추가한 부위는 기록이 없을 때만 삭제 가능함.</p>
-          <p class="sub" style="margin-bottom:4px; line-height:1.6;">손잡이를 끌면 부위 순서, 종목을 길게 눌러 끌면 종목 순서가 바뀜. 부위명을 누르면 카드가 접히거나 펼쳐짐.</p>
-          <div id="taxonomyList"><p class="sub">불러오는 중…</p></div>
-          <div class="field" style="margin-top:14px; margin-bottom:0;">
-            <label>새 운동 부위 추가</label>
-            <div style="display:flex; gap:8px;">
-              <input type="text" class="input" id="newPartName" placeholder="예: 종아리" style="flex:1;">
-              <button type="button" class="set-copy" id="addPartBtn" style="width:auto; padding:0 18px; flex:none;">추가</button>
-            </div>
-          </div>
+          </div></div>
         </div>
       </section>
     </main>
