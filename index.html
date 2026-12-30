@@ -255,7 +255,6 @@
   .collapse-body{overflow:hidden; max-height:1600px; opacity:1; transition:max-height .35s ease, opacity .25s ease;}
   .collapsible.closed .collapse-body{max-height:0; opacity:0;}
   .collapse-inner{padding:0 16px 16px;}
-  #cardPin.closed .collapse-body{visibility:hidden;} /* 접힌 상태에서 입력칸에 포커스가 가지 않도록 함 */
 
   /* ---------- Exercise list rows (전주 운동 기록) ---------- */
   .exlist{display:flex; flex-direction:column; gap:13px;}
@@ -282,7 +281,7 @@
   .legend-chip{display:flex; align-items:center; gap:5px; font-size:11px; color:var(--ink-soft);}
   .legend-chip .dot{width:8px; height:8px; border-radius:50%; flex:none;}
 
-  /* ---------- PIN gate ---------- */
+  /* ---------- 로그인 게이트 ---------- */
   .pin-gate{
     position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
     background:var(--page); padding:24px;
@@ -296,18 +295,14 @@
   .pin-icon svg{width:23px; height:23px;}
   .pin-card h2{font-size:16.5px; margin-bottom:5px;}
   .pin-card .sub{margin-bottom:18px;}
-  .pin-dots{display:flex; justify-content:center; gap:12px; margin-bottom:16px;}
-  .pin-dot{width:13px; height:13px; border-radius:50%; border:1.5px solid var(--border-strong); background:var(--surface); transition:background .15s ease, border-color .15s ease;}
-  .pin-dot.filled{background:var(--ink); border-color:var(--ink);}
-  .pin-dot.err{background:#d03b3b; border-color:#d03b3b;}
-  .pin-error{font-size:11.5px; color:#d03b3b; height:16px; margin-bottom:6px;}
-  .pin-keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; max-width:250px; margin:0 auto;}
-  .pin-key{
-    padding:15px 0; border-radius:12px; border:1px solid var(--border); background:var(--surface);
-    font-size:17px; font-weight:600; color:var(--ink); cursor:pointer;
-  }
-  .pin-key:active{background:var(--surface-2);}
-  .pin-key.ghost{border-color:transparent; background:none; color:var(--muted); font-size:12px; font-weight:500;}
+  .login-form{display:flex; flex-direction:column; gap:10px; text-align:left;}
+  .login-form label{font-size:12px; font-weight:600; color:var(--ink-soft);}
+  .login-form .input{width:100%; margin-top:5px; font-size:16px;}
+  .login-form .submit-btn{margin-top:4px;}
+  .login-form .submit-btn:disabled{opacity:.5; cursor:default;}
+  .login-error{min-height:18px; font-size:12px; line-height:1.5; color:#d03b3b; margin-top:10px;}
+  .login-error.ok{color:var(--good);}
+  .login-forgot{min-height:40px; border:none; background:none; color:var(--muted); font-size:12px; text-decoration:underline; text-underline-offset:3px; cursor:pointer;}
   .pin-note{margin-top:18px; font-size:10.5px; color:var(--muted); line-height:1.6;}
   .pin-note b{color:var(--ink-soft);}
 
@@ -758,32 +753,20 @@
     </symbol>
   </svg>
 
-  <div class="pin-gate" id="pinGate">
+  <div class="pin-gate" id="loginGate">
     <div class="pin-card">
       <div class="pin-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       </div>
-      <h2>운동 일지 잠금</h2>
-      <p class="sub">PIN 4자리를 입력하여 잠금을 해제함</p>
-      <div class="pin-dots" id="pinDots">
-        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
-      </div>
-      <div class="pin-error" id="pinError"></div>
-      <div class="pin-keypad" id="pinKeypad">
-        <button type="button" class="pin-key" data-k="1">1</button>
-        <button type="button" class="pin-key" data-k="2">2</button>
-        <button type="button" class="pin-key" data-k="3">3</button>
-        <button type="button" class="pin-key" data-k="4">4</button>
-        <button type="button" class="pin-key" data-k="5">5</button>
-        <button type="button" class="pin-key" data-k="6">6</button>
-        <button type="button" class="pin-key" data-k="7">7</button>
-        <button type="button" class="pin-key" data-k="8">8</button>
-        <button type="button" class="pin-key" data-k="9">9</button>
-        <button type="button" class="pin-key ghost" data-k="clear">지우기</button>
-        <button type="button" class="pin-key" data-k="0">0</button>
-        <button type="button" class="pin-key ghost" data-k="back">←</button>
-      </div>
-      <p class="pin-note">기기 잠금용 PIN (기본값 <b>1234</b>). 계정 정보 자체는 Google 로그인으로 보호됨<br>PIN은 로그인 후 <b>설정</b> 탭 &gt; PIN 변경에서 바꿀 수 있음</p>
+      <h2>운동 일지 로그인</h2>
+      <p class="sub">Megaline 대시보드와 같은 계정을 사용함</p>
+      <form class="login-form" id="loginForm">
+        <label>아이디 (이메일)<input type="email" class="input" id="loginId" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label>비밀번호<input type="password" class="input" id="loginPw" autocomplete="current-password" required></label>
+        <button type="submit" class="submit-btn" id="loginBtn">로그인</button>
+      </form>
+      <p class="login-error" id="loginError" role="alert"></p>
+      <button type="button" class="login-forgot" id="loginForgot">비밀번호를 잊으셨나요?</button>
     </div>
   </div>
 
@@ -792,14 +775,14 @@
       <div class="pin-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
       </div>
-      <h2>계정 로그인 필요</h2>
-      <p class="sub">기기간 데이터 동기화를 위해 Google 계정으로 1회 로그인 필요</p>
+      <h2>기록 데이터 연결</h2>
+      <p class="sub">기존 운동 기록을 불러오기 위해 이 기기에서 Google 계정으로 1회 연결 필요</p>
       <button type="button" class="submit-btn" id="googleSignInBtn" style="display:flex; align-items:center; justify-content:center; gap:8px;">
         <svg viewBox="0 0 24 24" width="16" height="16"><path fill="#fff" d="M21.35 11.1H12v2.9h5.35c-.23 1.46-1.63 4.28-5.35 4.28-3.22 0-5.85-2.66-5.85-5.94s2.63-5.94 5.85-5.94c1.83 0 3.06.78 3.76 1.45l2.56-2.47C16.7 3.6 14.55 2.6 12 2.6 6.98 2.6 2.9 6.7 2.9 11.66c0 4.96 4.08 9.06 9.1 9.06 5.25 0 8.73-3.69 8.73-8.89 0-.6-.07-1.05-.15-1.5Z"/></svg>
-        Google 계정으로 로그인
+        Google 계정으로 연결
       </button>
       <p class="pin-note" id="authError"></p>
-      <p class="pin-note">본인 소유 기기에서만 로그인 상태를 유지할 것. 로그아웃은 상단 우측 아이콘에서 가능함</p>
+      <p class="pin-note">기록을 저장해 온 Google 계정을 선택할 것. 연결 후에는 아이디 · 비밀번호만으로 진입함</p>
     </div>
   </div>
 
@@ -1093,7 +1076,7 @@
         <div class="section-head">
           <div>
             <h2>설정</h2>
-            <p class="sub">운동 부위 · 종목 관리, 잠금 PIN</p>
+            <p class="sub">운동 부위 · 종목 관리</p>
           </div>
         </div>
 
@@ -1109,34 +1092,6 @@
               <button type="button" class="set-copy" id="addPartBtn" style="width:auto; padding:0 18px; flex:none;">추가</button>
             </div>
           </div>
-        </div>
-
-        <div class="card collapsible closed" id="cardPin" style="margin:16px 0 0;">
-          <button type="button" class="collapse-head" aria-expanded="false" aria-controls="pinBody">
-            <div>
-              <h2 style="font-size:13.5px;">PIN 변경</h2>
-              <p class="sub">이 기기의 잠금 번호</p>
-            </div>
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <div class="collapse-body" id="pinBody"><div class="collapse-inner">
-          <p class="sub" style="margin-bottom:12px; line-height:1.6;">이 기기의 잠금 PIN을 변경함. Google 계정과는 별개로 기기마다 각자 적용됨(이 기기에서 바꾼 PIN은 다른 기기에는 영향 없음).</p>
-          <div class="row-2" style="margin-bottom:10px;">
-            <div class="field">
-              <label for="pinCurrent">현재 PIN</label>
-              <input type="password" class="input" id="pinCurrent" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off">
-            </div>
-            <div class="field">
-              <label for="pinNew">새 PIN (4자리)</label>
-              <input type="password" class="input" id="pinNew" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off">
-            </div>
-          </div>
-          <div class="field" style="margin-bottom:12px;">
-            <label for="pinNewConfirm">새 PIN 확인</label>
-            <input type="password" class="input" id="pinNewConfirm" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••" autocomplete="off">
-          </div>
-          <button type="button" class="submit-btn" id="pinChangeBtn" style="width:auto; padding:11px 22px;">PIN 변경</button>
-          </div></div>
         </div>
       </section>
     </main>
@@ -1208,13 +1163,14 @@
   }
 
   /* ---------------- Firebase 초기화 ---------------- */
-  var fbApp = null, fbAuth = null, db = null;
+  var fbApp = null, fbAuth = null, db = null, gateAuth = null;
   var CONFIG_READY = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey &&
     window.FIREBASE_CONFIG.apiKey.indexOf('여기에') === -1 && window.firebase);
   if(CONFIG_READY){
     try{
       fbApp = firebase.initializeApp(window.FIREBASE_CONFIG);
       fbAuth = firebase.auth();
+      gateAuth = firebase.initializeApp(window.LOGIN_FIREBASE_CONFIG, 'login').auth(); // 진입용 아이디/비밀번호(Megaline 공용 계정)
       db = firebase.firestore();
       try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){ /* 여러 탭이거나 미지원 브라우저 — 무시 */ }
     }catch(e){
@@ -1223,41 +1179,47 @@
     }
   }
 
-  /* ---------------- PIN / Google 로그인 게이트 ---------------- */
-  // PIN은 기기(브라우저)별 localStorage에 저장됨 — 계정 데이터(Firestore)와는 별개의 순수 기기 잠금 장치.
-  // 설정 탭에서 변경 시 즉시 여기 반영되며, 변경 전까지는 기본값 1234를 사용함.
-  function loadGatePin(){
-    try{ return localStorage.getItem('wl-pin-override') || "1234"; }catch(e){ return "1234"; }
-  }
-  var GATE_PIN = loadGatePin();
-  var pinGate = document.getElementById('pinGate');
+  /* ---------------- 아이디/비밀번호 로그인 + Google 데이터 연결 게이트 ---------------- */
+  // 진입: Megaline 대시보드 공용 Firebase 계정(gateAuth). 기록 데이터: 기존 Google 계정(fbAuth)의 uid에 저장되어 있어 그대로 유지함.
+  var LOGIN_HINT_KEY = 'mgWorkoutLogAuthed';   // 지난번 로그인 상태 — 세션 확인 전 로그인 화면이 깜빡이는 것 방지용
+  var LOGIN_UID_KEY = 'wl-login-uid';          // 이 기기의 Google 연결을 사용하는 로그인 계정
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+  lsSet('wl-pin-override', null); // 이전 PIN 방식 잔여 값 정리
+  var loginGate = document.getElementById('loginGate');
   var authGate = document.getElementById('authGate');
   var configGate = document.getElementById('configGate');
   var syncBadge = document.getElementById('syncBadge');
   var signOutBtn = document.getElementById('signOutBtn');
-  var pinUnlocked = false;
-  try{ pinUnlocked = sessionStorage.getItem('wl-unlocked')==='1'; }catch(e){}
+  var loginReady = false;
+  var loginUser = null;
   var authReady = false;
   var currentUser = null;
 
   function updateGates(){
     if(!CONFIG_READY){
-      pinGate.classList.add('hidden');
+      loginGate.classList.add('hidden');
       authGate.classList.add('hidden');
       configGate.classList.remove('hidden');
       return;
     }
     configGate.classList.add('hidden');
-    if(!pinUnlocked){
-      pinGate.classList.remove('hidden');
+    if(!loginUser){
       authGate.classList.add('hidden');
+      // 세션 확인 중이고 지난번 로그인 상태였다면 로그인 화면을 띄우지 않고 대기(데이터는 아직 불러오지 않음)
+      loginGate.classList.toggle('hidden', !loginReady && lsGet(LOGIN_HINT_KEY)==='1');
+      signOutBtn.style.display = 'none';
+      setSyncBadge('signed-out');
+      stopRecordsSync();
+      stopTaxonomySync();
+      renderAll();
       return;
     }
-    pinGate.classList.add('hidden');
+    loginGate.classList.add('hidden');
+    signOutBtn.style.display = 'flex';
     if(!authReady){ authGate.classList.add('hidden'); return; }
     if(!currentUser){
       authGate.classList.remove('hidden');
-      signOutBtn.style.display = 'none';
       setSyncBadge('signed-out');
       stopRecordsSync();
       stopTaxonomySync();
@@ -1279,61 +1241,53 @@
   }
 
   (function(){
-    var pinDots = pinGate.querySelectorAll('.pin-dot');
-    var pinError = document.getElementById('pinError');
-    var entered = "";
-    function renderDots(errState){
-      pinDots.forEach(function(d,i){
-        d.classList.toggle('filled', i<entered.length && !errState);
-        d.classList.toggle('err', !!errState);
-      });
+    if(!CONFIG_READY) return;
+    var form = document.getElementById('loginForm'), idEl = document.getElementById('loginId'), pwEl = document.getElementById('loginPw');
+    var btn = document.getElementById('loginBtn'), msg = document.getElementById('loginError');
+    function show(text, ok){ msg.textContent = text; msg.classList.toggle('ok', !!ok); }
+    function errText(err){
+      var c = (err && err.code) || '';
+      if(c==='auth/network-request-failed') return '네트워크 연결을 확인할 것';
+      if(c==='auth/too-many-requests') return '시도 횟수가 많아 잠시 차단됨 — 잠시 후 다시 시도할 것';
+      if(c==='auth/user-disabled') return '사용이 중지된 계정임';
+      if(/^auth\/(invalid-credential|invalid-login-credentials|wrong-password|user-not-found|invalid-email)$/.test(c)) return '아이디 또는 비밀번호가 올바르지 않음';
+      return '로그인 실패: '+(c || '알 수 없는 오류');
     }
-    function tryUnlock(){
-      if(entered===GATE_PIN){
-        pinUnlocked = true;
-        try{ sessionStorage.setItem('wl-unlocked','1'); }catch(e){}
-        updateGates();
-      } else {
-        pinError.textContent = 'PIN이 일치하지 않음. 다시 입력.';
-        renderDots(true);
-        setTimeout(function(){ entered=""; pinError.textContent=''; renderDots(false); }, 500);
-      }
-    }
-    document.getElementById('pinKeypad').addEventListener('click', function(ev){
-      var btn = ev.target.closest('.pin-key'); if(!btn) return;
-      var k = btn.getAttribute('data-k');
-      if(k==='clear'){ entered=""; pinError.textContent=''; renderDots(false); return; }
-      if(k==='back'){ entered = entered.slice(0,-1); renderDots(false); return; }
-      if(entered.length>=4) return;
-      entered += k;
-      renderDots(false);
-      if(entered.length===4) setTimeout(tryUnlock, 120);
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      show(''); btn.disabled = true; btn.textContent = '확인 중…';
+      gateAuth.signInWithEmailAndPassword(idEl.value.trim(), pwEl.value).then(function(){ pwEl.value = ''; }, function(err){ show(errText(err)); })
+        .then(function(){ btn.disabled = false; btn.textContent = '로그인'; });
+    });
+    document.getElementById('loginForgot').addEventListener('click', function(){
+      var id = idEl.value.trim();
+      if(!id){ show('재설정 메일을 받을 아이디(이메일)를 먼저 입력할 것'); idEl.focus(); return; }
+      gateAuth.sendPasswordResetEmail(id).then(function(){ show('비밀번호 재설정 메일을 보냄 — 받은편지함을 확인할 것', true); },
+        function(){ show('재설정 메일을 보내지 못함 — 아이디를 확인할 것'); });
     });
   })();
 
-  /* ---------------- 설정 탭: PIN 변경 ---------------- */
-  (function(){
-    var btn = document.getElementById('pinChangeBtn');
-    if(!btn) return;
-    btn.addEventListener('click', function(){
-      var cur = document.getElementById('pinCurrent').value.trim();
-      var next = document.getElementById('pinNew').value.trim();
-      var confirm2 = document.getElementById('pinNewConfirm').value.trim();
-      if(cur !== GATE_PIN){ showToast('현재 PIN이 올바르지 않음'); return; }
-      if(!/^\d{4}$/.test(next)){ showToast('새 PIN은 숫자 4자리로 입력'); return; }
-      if(next !== confirm2){ showToast('새 PIN 확인이 일치하지 않음'); return; }
-      try{ localStorage.setItem('wl-pin-override', next); }catch(e){}
-      GATE_PIN = next;
-      document.getElementById('pinCurrent').value = '';
-      document.getElementById('pinNew').value = '';
-      document.getElementById('pinNewConfirm').value = '';
-      showToast('PIN이 변경됨 — 다음 잠금부터 적용됨');
-    });
-  })();
+  updateGatesOnBoot();
 
-  updateGates(); // 초기 상태 즉시 반영 (PIN 재입력 화면이 불필요하게 깜빡이는 것 방지)
+  // 초기 표시는 게이트만 결정함 — 기록/차트 변수는 이 아래에서 초기화되므로 renderAll()을 부르지 않음
+  function updateGatesOnBoot(){
+    if(!CONFIG_READY){ updateGates(); return; }
+    loginGate.classList.toggle('hidden', lsGet(LOGIN_HINT_KEY)==='1');
+  }
 
   if(CONFIG_READY){
+    gateAuth.onAuthStateChanged(function(user){
+      loginReady = true;
+      loginUser = user;
+      lsSet(LOGIN_HINT_KEY, user ? '1' : null);
+      if(user){
+        // 같은 기기에서 다른 계정으로 로그인하면 이전 사용자의 Google 연결을 해제해 기록이 보이지 않게 함
+        var prev = lsGet(LOGIN_UID_KEY);
+        lsSet(LOGIN_UID_KEY, user.uid);
+        if(prev && prev!==user.uid){ currentUser = null; stopRecordsSync(); stopTaxonomySync(); fbAuth.signOut(); }
+      }
+      updateGates();
+    });
     fbAuth.onAuthStateChanged(function(user){
       authReady = true;
       currentUser = user;
@@ -1352,7 +1306,7 @@
       });
     });
     signOutBtn.addEventListener('click', function(){
-      if(confirm('로그아웃하시겠습니까?')) fbAuth.signOut();
+      if(confirm('로그아웃하시겠습니까?')) gateAuth.signOut(); // Google 데이터 연결은 유지 — 다음 진입은 아이디/비밀번호만 필요
     });
   }
 
